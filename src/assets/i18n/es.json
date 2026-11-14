@@ -1755,14 +1755,19 @@
     "singles_cheapest": "Comprar cartas sueltas ya es la opción más barata"
   },
   "achievements": {
-    "title": "Logros",
-    "badges": "Insignias de logros",
+    "show": "Mostrar logros",
+    "hide": "Ocultar logros",
+    "points": "Puntos de logro: {{points}}",
+    "points_per_occurrence": "{{points}} puntos cada vez",
+    "next_milestone_points": "Próximo hito: +{{points}} puntos",
+    "milestone_points": "+{{points}} puntos",
+    "loading": "Cargando logros",
+    "load_error": "No se han podido cargar los logros.",
+    "retry": "Reintentar",
     "empty": "Todavía no ha conseguido ningún logro.",
     "tier": "Hito {{count}}",
     "progress": "{{current}} de {{target}}",
     "history": "Historial obtenido",
-    "show_more": "Mostrar {{count}} más",
-    "show_less": "Mostrar menos",
     "family": {
       "published_decks": "Constructor de mazos",
       "clan_explorer": "Explorador de clanes",

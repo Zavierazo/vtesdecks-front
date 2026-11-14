@@ -76,8 +76,8 @@ import {
   ToastService,
 } from '@services'
 import { AdSenseComponent } from '@shared/components/ad-sense/ad-sense.component'
+import { AchievementPointsShieldComponent } from '@shared/components/achievement-points-shield/achievement-points-shield.component'
 import { AnimatedDigitComponent } from '@shared/components/animated-digit/animated-digit.component'
-import { AchievementBadgesComponent } from '@shared/components/achievement-badges/achievement-badges.component'
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component'
 import { LoadingComponent } from '@shared/components/loading/loading.component'
 import { MarkdownTextComponent } from '@shared/components/markdown-text/markdown-text.component'
@@ -131,7 +131,7 @@ const LIBRARY_SORT_KEY = 'deck-view-library-sort'
   imports: [
     ShareDeckComponent,
     FinalTableComponent,
-    AchievementBadgesComponent,
+    AchievementPointsShieldComponent,
     LoadingComponent,
     TranslocoDirective,
     NgbDropdown,

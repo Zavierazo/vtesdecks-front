@@ -2,7 +2,7 @@
   <div class="row">
     <!-- User Info Section -->
     <div class="col-12 mb-4">
-      <div class="card">
+      <div class="card profile-card">
         <div class="card-body">
           <div class="d-flex align-items-center">
             <div class="me-3">
@@ -163,156 +163,210 @@
             }
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Achievements Section -->
-    <div class="col-12 mb-4" id="achievements">
-      <div class="card achievement-gallery">
-        <div class="card-header">
-          <h4 class="mb-0">
-            <i class="bi bi-trophy me-2"></i
-            >{{ 'achievements.title' | transloco }}
-          </h4>
-        </div>
-        <div class="card-body">
-          @if (achievementsLoading()) {
-            <div class="text-center py-4">
-              <div class="spinner-border text-primary" role="status"></div>
-            </div>
-          } @else if (displayedAchievements().length === 0) {
-            <p class="text-muted text-center mb-0 py-3">
-              {{ 'achievements.empty' | transloco }}
-            </p>
-          } @else {
-            <div class="row g-3">
-              @for (
-                family of displayedAchievements();
-                track family.id;
-                let achievementIndex = $index
-              ) {
-                @let earned = highestEarned(family);
-                <div
-                  class="col-12 col-md-6 col-xl-4"
-                  [class.d-none]="
-                    !isOwner() &&
-                    achievementIndex >= 3 &&
-                    !achievementsExpanded()
-                  "
-                >
-                  <div class="achievement-card h-100" [class.locked]="!earned">
-                    <div
-                      class="achievement-medal"
-                      [class]="'achievement-medal ' + family.id"
-                    >
-                      <i
-                        class="bi"
-                        [class]="'bi ' + family.icon"
-                        aria-hidden="true"
-                      ></i>
-                    </div>
-                    <div class="flex-grow-1 min-width-0">
-                      <h5 class="fs-6 mb-1">
-                        {{ 'achievements.family.' + family.id | transloco }}
-                      </h5>
-                      <p class="small text-muted mb-2">
-                        {{
-                          'achievements.description.' + family.id | transloco
-                        }}
-                      </p>
-                      @if (family.repeatCount) {
-                        <span class="badge text-bg-warning"
-                          >×{{ family.repeatCount }}</span
-                        >
-                      } @else if (earned) {
-                        <span class="badge text-bg-secondary">{{
-                          'achievements.tier'
-                            | transloco: { count: earned.threshold }
-                        }}</span>
-                      }
-                      @if (isOwner() && family.nextThreshold) {
-                        <div
-                          class="progress mt-2"
-                          role="progressbar"
-                          [attr.aria-valuenow]="family.progress"
-                          [attr.aria-valuemax]="family.nextThreshold"
-                        >
-                          <div
-                            class="progress-bar"
-                            [style.width.%]="progressPercent(family)"
-                          ></div>
-                        </div>
-                        <div class="small text-muted mt-1">
-                          {{
-                            'achievements.progress'
-                              | transloco
-                                : {
-                                    current: family.progress,
-                                    target: family.nextThreshold,
-                                  }
-                          }}
-                        </div>
-                      }
-                      @if (
-                        family.tiers.length ||
-                        (family.earnedDates?.length ?? 0) > 1
-                      ) {
-                        <details class="small mt-2">
-                          <summary>
-                            {{ 'achievements.history' | transloco }}
-                          </summary>
-                          <ul class="list-unstyled mb-0 mt-1 text-muted">
-                            @if (family.repeatCount) {
-                              @for (
-                                date of family.earnedDates ?? [];
-                                track date
-                              ) {
-                                <li>{{ date | date: 'MMMM y' : 'UTC' }}</li>
-                              }
-                            } @else {
-                              @for (tier of family.tiers; track tier.id) {
-                                @if (tier.earned) {
-                                  <li>
-                                    {{
-                                      'achievements.tier'
-                                        | transloco: { count: tier.threshold }
-                                    }}
-                                  </li>
-                                }
-                              }
-                            }
-                          </ul>
-                        </details>
-                      }
-                    </div>
+        <div id="achievements">
+          <button
+            type="button"
+            class="btn btn-sm profile-achievements-toggle"
+            [attr.aria-expanded]="achievementsExpanded()"
+            aria-controls="achievement-list"
+            (click)="toggleAchievements()"
+          >
+            @let points = user()?.achievementPoints;
+            @if (points !== undefined && points !== null) {
+              <app-achievement-points-shield [points]="points" />
+            }
+            <span class="fw-semibold">{{
+              (achievementsExpanded()
+                ? 'achievements.hide'
+                : 'achievements.show'
+              ) | transloco
+            }}</span>
+            <i
+              class="bi profile-achievements-toggle__chevron"
+              [class.bi-chevron-down]="!achievementsExpanded()"
+              [class.bi-chevron-up]="achievementsExpanded()"
+              aria-hidden="true"
+            ></i>
+          </button>
+          <div
+            id="achievement-list"
+            class="card-body"
+            [hidden]="!achievementsExpanded()"
+          >
+            @if (achievementsExpanded()) {
+              @if (achievementsLoading()) {
+                <div class="text-center py-4">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">{{
+                      'achievements.loading' | transloco
+                    }}</span>
                   </div>
                 </div>
+              } @else if (achievementsError()) {
+                <div class="text-center py-3">
+                  <p class="mb-2" role="status">
+                    {{ 'achievements.load_error' | transloco }}
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="loadAchievements()"
+                  >
+                    {{ 'achievements.retry' | transloco }}
+                  </button>
+                </div>
+              } @else if (displayedAchievements().length === 0) {
+                <p class="text-muted text-center mb-0 py-3">
+                  {{ 'achievements.empty' | transloco }}
+                </p>
+              } @else {
+                <div class="row g-3">
+                  @for (family of displayedAchievements(); track family.id) {
+                    @let earned = highestEarned(family);
+                    <div class="col-12 col-md-6 col-xl-4">
+                      <div
+                        class="achievement-card h-100"
+                        [class.locked]="!earned"
+                      >
+                        <div
+                          class="achievement-medal"
+                          [class]="'achievement-medal ' + family.id"
+                        >
+                          <i
+                            class="bi"
+                            [class]="'bi ' + family.icon"
+                            aria-hidden="true"
+                          ></i>
+                        </div>
+                        <h5 class="achievement-title fs-6 mb-0">
+                          {{ 'achievements.family.' + family.id | transloco }}
+                        </h5>
+                        @if (family.earnedPoints !== undefined) {
+                          <app-achievement-points-shield
+                            class="achievement-total"
+                            [points]="family.earnedPoints"
+                          />
+                        }
+                        <div class="achievement-body">
+                          <p class="small text-muted mb-2">
+                            {{
+                              'achievements.description.' + family.id
+                                | transloco
+                            }}
+                          </p>
+                          @if (family.repeatCount) {
+                            <span class="badge text-bg-warning"
+                              >×{{ family.repeatCount }}</span
+                            >
+                          } @else if (earned) {
+                            <span class="badge text-bg-secondary">{{
+                              'achievements.tier'
+                                | transloco: { count: earned.threshold }
+                            }}</span>
+                          }
+                          @let repeatPoints = family.pointsPerOccurrence;
+                          @if (
+                            repeatPoints !== undefined && repeatPoints !== null
+                          ) {
+                            <div class="small text-body-secondary mt-1">
+                              {{
+                                'achievements.points_per_occurrence'
+                                  | transloco: { points: repeatPoints | number }
+                              }}
+                            </div>
+                          } @else if (isOwner()) {
+                            @let next = nextAchievement(family);
+                            @if (next?.points !== undefined) {
+                              <div class="small text-body-secondary mt-1">
+                                {{
+                                  'achievements.next_milestone_points'
+                                    | transloco
+                                      : { points: next?.points | number }
+                                }}
+                              </div>
+                            }
+                          }
+                          @if (isOwner() && family.nextThreshold) {
+                            <div
+                              class="progress mt-2"
+                              role="progressbar"
+                              [attr.aria-valuenow]="family.progress"
+                              [attr.aria-valuemax]="family.nextThreshold"
+                            >
+                              <div
+                                class="progress-bar"
+                                [style.width.%]="progressPercent(family)"
+                              ></div>
+                            </div>
+                            <div class="small text-muted mt-1">
+                              {{
+                                'achievements.progress'
+                                  | transloco
+                                    : {
+                                        current: family.progress,
+                                        target: family.nextThreshold,
+                                      }
+                              }}
+                            </div>
+                          }
+                          @if (
+                            family.tiers.length ||
+                            (family.earnedDates?.length ?? 0) > 1
+                          ) {
+                            <details class="small mt-2">
+                              <summary>
+                                {{ 'achievements.history' | transloco }}
+                              </summary>
+                              <ul class="list-unstyled mb-0 mt-1 text-muted">
+                                @if (family.repeatCount) {
+                                  @for (
+                                    date of family.earnedDates ?? [];
+                                    track date
+                                  ) {
+                                    <li>
+                                      {{ date | date: 'MMMM y' : 'UTC' }}
+                                    </li>
+                                  }
+                                } @else {
+                                  @for (tier of family.tiers; track tier.id) {
+                                    @if (tier.earned) {
+                                      <li class="achievement-history-row">
+                                        <span>
+                                          {{
+                                            'achievements.tier'
+                                              | transloco
+                                                : { count: tier.threshold }
+                                          }}
+                                        </span>
+                                        @if (tier.points !== undefined) {
+                                          <span
+                                            class="achievement-history-points"
+                                          >
+                                            {{
+                                              'achievements.milestone_points'
+                                                | transloco
+                                                  : {
+                                                      points:
+                                                        tier.points | number,
+                                                    }
+                                            }}
+                                          </span>
+                                        }
+                                      </li>
+                                    }
+                                  }
+                                }
+                              </ul>
+                            </details>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
               }
-            </div>
-            @if (!isOwner() && additionalAchievementsCount() > 0) {
-              <div class="text-center mt-3">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  [attr.aria-expanded]="achievementsExpanded()"
-                  (click)="achievementsExpanded.set(!achievementsExpanded())"
-                >
-                  <i
-                    class="bi me-1"
-                    [class.bi-chevron-down]="!achievementsExpanded()"
-                    [class.bi-chevron-up]="achievementsExpanded()"
-                    aria-hidden="true"
-                  ></i>
-                  {{
-                    (achievementsExpanded()
-                      ? 'achievements.show_less'
-                      : 'achievements.show_more'
-                    ) | transloco: { count: additionalAchievementsCount() }
-                  }}
-                </button>
-              </div>
             }
-          }
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 export interface ApiAchievementTier {
   id: string
   threshold: number
+  points?: number
   earned: boolean
   earnedDate?: Date
   historical?: boolean
@@ -12,14 +13,8 @@ export interface ApiAchievementFamily {
   progress?: number
   nextThreshold?: number
   repeatCount?: number
+  earnedPoints?: number
+  pointsPerOccurrence?: number | null
   tiers: ApiAchievementTier[]
   earnedDates?: Date[]
-}
-
-export interface ApiAchievementBadge {
-  family: string
-  achievementId: string
-  tier: number
-  count?: number
-  icon: string
 }
