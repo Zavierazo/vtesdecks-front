@@ -1,0 +1,50 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.achievement-points-shield {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--achievement-shield-min-width, 2rem);
+  min-block-size: 1.875rem;
+  padding: 0.25rem 0.45rem 0.5rem;
+  color: #fff1c2;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+
+  &::before,
+  &::after {
+    position: absolute;
+    z-index: -1;
+    content: '';
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      95% 62%,
+      78% 82%,
+      50% 100%,
+      22% 82%,
+      5% 62%
+    );
+  }
+
+  &::before {
+    inset: 0;
+    background: linear-gradient(155deg, #ffdf95, #b77f35 53%, #e6b560);
+  }
+
+  &::after {
+    inset: 2px 2px 3px;
+    background: linear-gradient(155deg, #624220, #261810 80%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+}

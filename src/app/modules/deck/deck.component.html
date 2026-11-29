@@ -108,48 +108,43 @@
                       <p class="mb-1">
                         @if (deck.user; as authorUser) {
                           <span
-                            class="deck-author-details d-inline-flex flex-column align-items-start"
+                            class="d-inline-flex align-items-center flex-wrap justify-content-start mw-100"
                           >
-                            <span
-                              class="d-inline-flex align-items-center flex-wrap justify-content-start"
+                            <a
+                              class="text-decoration-none d-inline-flex align-items-center"
+                              [routerLink]="'/user/' + authorUser.user"
                             >
-                              <a
-                                class="text-decoration-none d-inline-flex align-items-center"
-                                [routerLink]="'/user/' + authorUser.user"
-                              >
-                                @if (authorUser.profileImage) {
-                                  <img
-                                    [src]="authorUser.profileImage"
-                                    [alt]="authorUser.displayName"
-                                    class="rounded-circle me-2"
-                                    width="32"
-                                    height="32"
-                                  />
-                                }
-                                <strong>{{ deckAuthorName(deck) }}</strong>
-                                @if (isSupporter) {
-                                  <i
-                                    class="bi bi-patch-check-fill text-primary ms-1"
-                                    [title]="'shared.supporter' | transloco"
-                                  ></i>
-                                }
-                              </a>
-                              @if (authorUser.user) {
-                                <app-user-follow-button
-                                  [username]="authorUser.user"
+                              @if (authorUser.profileImage) {
+                                <img
+                                  [src]="authorUser.profileImage"
+                                  [alt]="authorUser.displayName"
+                                  class="rounded-circle me-2"
+                                  width="32"
+                                  height="32"
                                 />
                               }
-                              <ng-container *ngTemplateOutlet="deckDatePrice" />
-                            </span>
-                            @if (authorUser.achievementBadges?.length) {
-                              <app-achievement-badges
-                                [class.deck-author-badges-with-avatar]="
-                                  authorUser.profileImage
-                                "
-                                [featured]="true"
-                                [badges]="authorUser.achievementBadges!"
+                              <strong>{{ deckAuthorName(deck) }}</strong>
+                              @if (isSupporter) {
+                                <i
+                                  class="bi bi-patch-check-fill text-primary ms-1"
+                                  [title]="'shared.supporter' | transloco"
+                                ></i>
+                              }
+                            </a>
+                            @let points = authorUser.achievementPoints ?? 0;
+                            @if (points > 0) {
+                              <app-achievement-points-shield
+                                class="ms-2"
+                                [points]="points"
+                                [focusable]="true"
                               />
                             }
+                            @if (authorUser.user) {
+                              <app-user-follow-button
+                                [username]="authorUser.user"
+                              />
+                            }
+                            <ng-container *ngTemplateOutlet="deckDatePrice" />
                           </span>
                         } @else {
                           <span
@@ -546,39 +541,33 @@
                         </button>
                         <div ngbDropdownMenu class="dropdown-menu">
                           <div class="dropdown-header">{{ t('file') }}</div>
-                          <a
+                          <button
                             ngbDropdownItem
                             class="text-black"
-                            [href]="exportUrl + '?type=LACKEY'"
-                            target="_blank"
-                            rel="noopener"
+                            (click)="onExportFile('LACKEY')"
                             gaEvent="export"
                             gaCategory="file_lackey"
                           >
                             <i class="bi bi-file-earmark me-2"></i>Lackey
-                          </a>
-                          <a
+                          </button>
+                          <button
                             ngbDropdownItem
                             class="text-black"
-                            [href]="exportUrl + '?type=JOL'"
-                            target="_blank"
-                            rel="noopener"
+                            (click)="onExportFile('JOL')"
                             gaEvent="export"
                             gaCategory="file_jol"
                           >
                             <i class="bi bi-file-earmark me-2"></i>JOL
-                          </a>
-                          <a
+                          </button>
+                          <button
                             ngbDropdownItem
                             class="text-black"
-                            [href]="exportUrl + '?type=TWD'"
-                            target="_blank"
-                            rel="noopener"
+                            (click)="onExportFile('TWD')"
                             gaEvent="export"
                             gaCategory="file_twd"
                           >
                             <i class="bi bi-file-earmark me-2"></i>TWD
-                          </a>
+                          </button>
                           <div class="dropdown-divider"></div>
                           <div class="dropdown-header">
                             {{ t('clipboard') }}

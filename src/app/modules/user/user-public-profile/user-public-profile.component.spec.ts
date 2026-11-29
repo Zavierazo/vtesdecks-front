@@ -9,7 +9,7 @@ import { UserFollowButtonComponent } from '@shared/components/user-follow-button
 import { AuthQuery } from '@state/auth/auth.query'
 import { DecksQuery } from '@state/decks/decks.query'
 import { DecksService } from '@state/decks/decks.service'
-import { of, Subject } from 'rxjs'
+import { of, Subject, throwError } from 'rxjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '../../../../assets/i18n/en.json'
 import { CollectionApiDataService } from '../../collection/services/collection-api.data.service'
@@ -102,7 +102,8 @@ describe('UserPublicProfileComponent', () => {
     component = fixture.componentInstance
     fixture.detectChanges()
   })
-  const visit = (user: string) => routes.next({ user: { user, roles: [] } })
+  const visit = (user: string, achievementPoints = 0) =>
+    routes.next({ user: { user, roles: [], achievementPoints } })
   const page = (start: number, count: number, total: number) =>
     ({
       decks: Array.from(
@@ -158,6 +159,128 @@ describe('UserPublicProfileComponent', () => {
     expect(tournamentRequest).toHaveBeenLastCalledWith('alice', 6, 6)
   })
 
+  it('shows the toggle below the profile header and loads achievements once on expansion', () => {
+    visit('alice', 185)
+    fixture.detectChanges()
+
+    const profile = fixture.nativeElement as HTMLElement
+    const toggle = profile.querySelector<HTMLButtonElement>(
+      '.profile-card #achievements button[aria-controls="achievement-list"]',
+    )!
+    const list = profile.querySelector<HTMLElement>(
+      '.profile-card #achievement-list',
+    )!
+    expect(toggle.parentElement?.previousElementSibling).toBe(
+      profile.querySelector('.profile-card > .card-body'),
+    )
+    expect(toggle.textContent).toContain('Show achievements')
+    expect(list.hidden).toBe(true)
+    expect(toggle.textContent).toContain('Achievement points: 185')
+    const shield = toggle.querySelector('app-achievement-points-shield')
+    expect(
+      shield?.querySelector('[aria-hidden="true"]')?.textContent?.trim(),
+    ).toBe('185')
+    expect(shield?.querySelector('[tabindex]')).toBeNull()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.querySelector('.bi-chevron-down')).not.toBeNull()
+    expect(publicAchievements).not.toHaveBeenCalled()
+
+    toggle.click()
+    fixture.detectChanges()
+    expect(toggle.textContent).toContain('Hide achievements')
+    expect(list.hidden).toBe(false)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.querySelector('.bi-chevron-up')).not.toBeNull()
+    expect(publicAchievements).toHaveBeenCalledExactlyOnceWith('alice')
+
+    toggle.click()
+    toggle.click()
+    expect(publicAchievements).toHaveBeenCalledOnce()
+  })
+
+  it('shows a shield with zero points on the profile', () => {
+    visit('alice', 0)
+    fixture.detectChanges()
+
+    const profile = fixture.nativeElement as HTMLElement
+    const shield = profile.querySelector(
+      '#achievements app-achievement-points-shield',
+    )
+    expect(
+      shield?.querySelector('[aria-hidden="true"]')?.textContent?.trim(),
+    ).toBe('0')
+  })
+
+  it('shows points earned, per milestone, and per repeat in the achievement list', () => {
+    signedInUser.mockReturnValue('alice')
+    myAchievements.mockReturnValue(
+      of([
+        {
+          id: 'published_decks',
+          icon: 'bi-stack',
+          earnedPoints: 5,
+          tiers: [
+            { id: 'published_decks_1', threshold: 1, earned: true, points: 5 },
+            {
+              id: 'published_decks_5',
+              threshold: 5,
+              earned: false,
+              points: 10,
+            },
+          ],
+        },
+        {
+          id: 'advent_challenger',
+          icon: 'bi-gift',
+          repeatCount: 2,
+          earnedPoints: 10,
+          pointsPerOccurrence: 5,
+          tiers: [
+            {
+              id: 'advent_challenger_1',
+              threshold: 1,
+              earned: true,
+              points: 5,
+            },
+          ],
+        },
+      ] satisfies ApiAchievementFamily[]),
+    )
+
+    visit('alice', 15)
+    fixture.detectChanges()
+
+    const profile = fixture.nativeElement as HTMLElement
+    const [milestone, repeatable] =
+      profile.querySelectorAll('.achievement-card')
+    expect(milestone.textContent).toContain('Achievement points: 5')
+    expect(milestone.textContent).toContain('Next milestone: +10 points')
+    expect(milestone.querySelector('details li')?.textContent).toContain(
+      '+5 points',
+    )
+    expect(repeatable.textContent).toContain('Achievement points: 10')
+    expect(repeatable.textContent).toContain('5 points each time')
+  })
+
+  it('retries a failed achievement load and ignores results after switching profiles', () => {
+    const oldRequest = new Subject<ApiAchievementFamily[]>()
+    publicAchievements
+      .mockReturnValueOnce(throwError(() => new Error('offline')))
+      .mockReturnValueOnce(oldRequest)
+
+    visit('alice')
+    component.toggleAchievements()
+    expect(component.achievementsError()).toBe(true)
+    component.loadAchievements()
+    expect(component.achievementsLoading()).toBe(true)
+
+    visit('bob')
+    oldRequest.next([{ id: 'anniversary', icon: '', tiers: [] }])
+    expect(component.achievements()).toEqual([])
+    expect(component.achievementsLoading()).toBe(false)
+    expect(component.achievementsExpanded()).toBe(false)
+  })
+
   it.each(['public', 'owner'])(
     'uses the Anniversary date format for Advent on the %s profile',
     (viewer) => {
@@ -185,6 +308,8 @@ describe('UserPublicProfileComponent', () => {
       request.mockReturnValue(of(achievements))
 
       visit('alice')
+      expect(component.achievementsExpanded()).toBe(viewer === 'owner')
+      if (viewer === 'public') component.toggleAchievements()
       fixture.detectChanges()
 
       expect(request).toHaveBeenCalledOnce()

@@ -1755,14 +1755,19 @@
     "singles_cheapest": "Buying singles is already the cheapest option"
   },
   "achievements": {
-    "title": "Achievements",
-    "badges": "Achievement badges",
+    "show": "Show achievements",
+    "hide": "Hide achievements",
+    "points": "Achievement points: {{points}}",
+    "points_per_occurrence": "{{points}} points each time",
+    "next_milestone_points": "Next milestone: +{{points}} points",
+    "milestone_points": "+{{points}} points",
+    "loading": "Loading achievements",
+    "load_error": "Achievements could not be loaded.",
+    "retry": "Try again",
     "empty": "No achievements earned yet.",
     "tier": "Milestone {{count}}",
     "progress": "{{current}} of {{target}}",
     "history": "Earned history",
-    "show_more": "Show {{count}} more",
-    "show_less": "Show fewer",
     "family": {
       "published_decks": "Deck Builder",
       "clan_explorer": "Clan Explorer",

@@ -1,0 +1,10 @@
+@let total = points() | number;
+@let label = 'achievements.points' | transloco: { points: total };
+<span
+  class="achievement-points-shield"
+  [ngbTooltip]="label"
+  [attr.tabindex]="focusable() ? 0 : null"
+>
+  <span class="visually-hidden">{{ label }}</span>
+  <span aria-hidden="true">{{ total }}</span>
+</span>

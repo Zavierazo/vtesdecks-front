@@ -1,4 +1,9 @@
-import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common'
+import {
+  AsyncPipe,
+  DatePipe,
+  DecimalPipe,
+  NgTemplateOutlet,
+} from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +23,7 @@ import {
 import { NgbModal, NgbPopover } from '@ng-bootstrap/ng-bootstrap'
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy'
 import { ApiDataService } from '@services'
+import { AchievementPointsShieldComponent } from '@shared/components/achievement-points-shield/achievement-points-shield.component'
 import { UserFollowButtonComponent } from '@shared/components/user-follow-button/user-follow-button.component'
 import { DecksQuery } from '@state/decks/decks.query'
 import { DecksService } from '@state/decks/decks.service'
@@ -45,6 +51,8 @@ import { DeckCardComponent } from '../../deck-card/deck-card.component'
     NgbPopover,
     NgTemplateOutlet,
     DatePipe,
+    DecimalPipe,
+    AchievementPointsShieldComponent,
   ],
 })
 export class UserPublicProfileComponent implements OnInit {
@@ -70,7 +78,10 @@ export class UserPublicProfileComponent implements OnInit {
   wishlistAvailable = signal<boolean>(false)
   achievements = signal<ApiAchievementFamily[]>([])
   achievementsLoading = signal(false)
+  achievementsError = signal(false)
   achievementsExpanded = signal(false)
+  private achievementsLoaded = false
+  private achievementsRequest?: Subscription
   readonly tournamentDecks = signal<ApiDeck[]>([])
   readonly tournamentTotal = signal(0)
   readonly tournamentLoading = signal(false)
@@ -90,10 +101,6 @@ export class UserPublicProfileComponent implements OnInit {
       ),
     ]
   })
-  additionalAchievementsCount = computed(() =>
-    Math.max(0, this.displayedAchievements().length - 3),
-  )
-
   ngOnInit() {
     this.loading$ = this.decksQuery.selectLoading()
     this.decks$ = this.decksQuery.selectAll()
@@ -105,18 +112,27 @@ export class UserPublicProfileComponent implements OnInit {
         const username = user.user
         this.username.set(username)
         this.user.set(user)
-        this.achievementsExpanded.set(false)
+        this.achievementsRequest?.unsubscribe()
+        this.achievementsLoaded = false
+        this.achievements.set([])
+        this.achievementsLoading.set(false)
+        this.achievementsError.set(false)
+        this.achievementsExpanded.set(this.isOwner())
         this.loadUserDecks(username)
         this.resetTournamentDecks()
         this.loadUserBinders(username)
         this.loadUserWishlist(username)
-        this.loadAchievements(username)
+        if (this.achievementsExpanded()) this.loadAchievements()
       }
     })
   }
 
   highestEarned(family: ApiAchievementFamily) {
     return family.tiers.filter((tier) => tier.earned).at(-1)
+  }
+
+  nextAchievement(family: ApiAchievementFamily) {
+    return family.tiers.find((tier) => !tier.earned)
   }
 
   progressPercent(family: ApiAchievementFamily): number {
@@ -174,18 +190,29 @@ export class UserPublicProfileComponent implements OnInit {
       .subscribe((roles: string[]) => this.updateUserRoles(roles))
   }
 
-  private loadAchievements(username: string) {
+  toggleAchievements(): void {
+    this.achievementsExpanded.update((expanded) => !expanded)
+    if (this.achievementsExpanded()) this.loadAchievements()
+  }
+
+  loadAchievements(): void {
+    if (this.achievementsLoaded || this.achievementsLoading()) return
+
+    this.achievementsError.set(false)
     this.achievementsLoading.set(true)
-    const request =
-      this.authQuery.getUser() === username
-        ? this.apiDataService.getMyAchievements()
-        : this.apiDataService.getPublicUserAchievements(username)
-    request.pipe(untilDestroyed(this)).subscribe({
+    const request = this.isOwner()
+      ? this.apiDataService.getMyAchievements()
+      : this.apiDataService.getPublicUserAchievements(this.username())
+    this.achievementsRequest = request.pipe(untilDestroyed(this)).subscribe({
       next: (achievements) => {
+        this.achievementsLoaded = true
         this.achievements.set(achievements)
         this.achievementsLoading.set(false)
       },
-      error: () => this.achievementsLoading.set(false),
+      error: () => {
+        this.achievementsError.set(true)
+        this.achievementsLoading.set(false)
+      },
     })
   }
 

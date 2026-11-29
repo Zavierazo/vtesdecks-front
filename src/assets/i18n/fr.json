@@ -1755,14 +1755,19 @@
     "singles_cheapest": "Acheter à l'unité est déjà l'option la moins chère"
   },
   "achievements": {
-    "title": "Succès",
-    "badges": "Badges de succès",
+    "show": "Afficher les succès",
+    "hide": "Masquer les succès",
+    "points": "Points de succès : {{points}}",
+    "points_per_occurrence": "{{points}} points à chaque fois",
+    "next_milestone_points": "Prochain palier : +{{points}} points",
+    "milestone_points": "+{{points}} points",
+    "loading": "Chargement des succès",
+    "load_error": "Impossible de charger les succès.",
+    "retry": "Réessayer",
     "empty": "Aucun succès obtenu pour le moment.",
     "tier": "Palier {{count}}",
     "progress": "{{current}} sur {{target}}",
     "history": "Historique obtenu",
-    "show_more": "Afficher {{count}} de plus",
-    "show_less": "Afficher moins",
     "family": {
       "published_decks": "Constructeur de decks",
       "clan_explorer": "Explorateur de clans",
