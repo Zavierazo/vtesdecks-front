@@ -10,7 +10,8 @@
       "Earn four new <strong>profile achievements</strong> called <strong>Clan Explorer</strong>, <strong>Tournament Champion</strong>, <strong>Advent Challenger</strong> and <strong>Advent Completionist</strong>.",
       "<strong>Achievement points</strong> now count every milestone and repeatable achievement you've earned, including past achievements. Public profiles show the total in a gold shield and break it down by achievement. Deck pages show the author's total in the same shield.",
       "<strong>Secrets of New York</strong> and <strong>Noites Brasileiras</strong> now appear as separate official sets. Existing collection and wishlist entries for their printings were updated to match.",
-      "<strong>In-stock card shop results</strong> now exclude offers reported as sold out."
+      "<strong>In-stock card shop results</strong> now exclude offers reported as sold out.",
+      "Minor bug fixes and performance improvements."
     ]
   },
   {
@@ -20,8 +21,7 @@
       "Updated the <strong>Secrets of New York</strong> and <strong>Noites Brasileiras</strong> preconstructed decklists to match their official releases.",
       "Link your <strong>Archon account</strong> in <strong>Settings</strong> to verify your VEKN ID and connect your tournament decks to your VTESDecks profile. These decks now show your VTESDecks name and link to your public profile, while remaining read-only.",
       "Compare <strong>card purchase options</strong> more easily: <strong>Show more</strong> opens a comparison table with <strong>multi-select filters</strong> in the column headers. Shop / Seller includes country and continent.",
-      "Tournament decks now show each player's current <strong>Archon alias</strong>, or their registered name when no alias is set. Names update automatically when their Archon profile changes.",
-      "Minor bug fixes and performance improvements."
+      "Tournament decks now show each player's current <strong>Archon alias</strong>, or their registered name when no alias is set. Names update automatically when their Archon profile changes."
     ]
   },
   {
@@ -30,8 +30,7 @@
     "changes": [
       "The <strong>Tournament section</strong> now includes available <strong>finalist decks</strong> alongside winning decks, thanks to our new integration with the <strong>Archon API</strong>.",
       "Filter tournament results by finishing position: choose any range from 1st to 5th, or quickly show only winners or finalists (2nd-5th).",
-      "Tournament deck pages now show the final result (seat and VP) and, when finalist decklists are available, a final-table view with every deck's author, archetype, VP, prey and predator.",
-      "Minor bug fixes and performance improvements."
+      "Tournament deck pages now show the final result (seat and VP) and, when finalist decklists are available, a final-table view with every deck's author, archetype, VP, prey and predator."
     ]
   },
   {
