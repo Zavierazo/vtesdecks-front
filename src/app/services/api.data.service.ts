@@ -31,6 +31,8 @@ import {
   ApiFeatureFlag,
   ApiHistoricStatistic,
   ApiHome,
+  ApiHomeBanner,
+  ApiAdminHomeBanner,
   ApiLibrary,
   ApiProxy,
   ApiProxyCardOption,
@@ -202,6 +204,25 @@ export class ApiDataService {
   getAdminSchedulers(): Observable<ApiAdminScheduler[]> {
     return this.httpClient.get<ApiAdminScheduler[]>(
       `${environment.api.baseUrl}${this.adminPath}/schedulers`,
+    )
+  }
+
+  getHomeBanners(): Observable<ApiHomeBanner[]> {
+    return this.httpClient.get<ApiHomeBanner[]>(
+      `${environment.api.baseUrl}/home/banners`,
+    )
+  }
+
+  getAdminHomeBanners(): Observable<ApiAdminHomeBanner[]> {
+    return this.httpClient.get<ApiAdminHomeBanner[]>(
+      `${environment.api.baseUrl}${this.adminPath}/home/banners`,
+    )
+  }
+
+  saveAdminHomeBanners(banners: ApiAdminHomeBanner[]): Observable<void> {
+    return this.httpClient.put<void>(
+      `${environment.api.baseUrl}${this.adminPath}/home/banners`,
+      banners,
     )
   }
 

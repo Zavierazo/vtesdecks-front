@@ -1,5 +1,5 @@
-@if ((featuresLoaded$ | async) && (ad$ | async); as ad) {
-  @if (ad.show) {
+@if (banners$ | async; as banners) {
+  @for (ad of banners; track $index) {
     <div class="container my-3 text-center" data-cy="home-custom-ad">
       <a
         [href]="ad.url"
@@ -8,7 +8,7 @@
         class="position-relative d-block"
         gaEvent="purchase"
         gaCategory="home_sponsor"
-        [gaLabel]="ad.url!"
+        [gaLabel]="ad.url"
       >
         <span
           class="badge text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2"
@@ -17,7 +17,10 @@
           {{ 'home.sponsor' | transloco }}
         </span>
         <picture>
-          <source media="(max-width: 767.98px)" [srcset]="ad.imageMobile" />
+          <source
+            media="(max-width: 767.98px)"
+            [srcset]="ad.imageMobile || ad.image"
+          />
           <img
             [src]="ad.image"
             class="img-fluid w-100 rounded"
@@ -27,7 +30,7 @@
         </picture>
       </a>
     </div>
-  } @else {
+  } @empty {
     <app-ad-sense
       [adClient]="adClient"
       [adSlot]="adSlot"

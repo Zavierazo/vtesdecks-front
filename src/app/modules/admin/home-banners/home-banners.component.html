@@ -1,0 +1,96 @@
+<section *transloco="let t; prefix: 'admin.banners'">
+  <h2 class="h4">{{ t('title') }}</h2>
+  @if (state() === 'loading') {
+    <p role="status">{{ t('loading') }}</p>
+  } @else if (state() === 'error') {
+    <p class="text-danger" role="alert">{{ t('load_error') }}</p>
+    <button class="btn btn-outline-primary" type="button" (click)="load()">
+      {{ t('retry') }}
+    </button>
+  } @else {
+    <p>{{ t('priority') }}</p>
+    <fieldset [disabled]="state() === 'saving'">
+      @for (row of banners.controls; track row; let i = $index) {
+        <fieldset class="card card-body mb-3" [formGroup]="row">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <strong class="me-auto"
+              >{{ i + 1 }}. {{ row.controls.name.value || t('new') }}</strong
+            >
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              [disabled]="$first"
+              [attr.aria-label]="t('up')"
+              (click)="move(i, -1)"
+            >
+              <i class="bi bi-arrow-up"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              [disabled]="$last"
+              [attr.aria-label]="t('down')"
+              (click)="move(i, 1)"
+            >
+              <i class="bi bi-arrow-down"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger"
+              (click)="remove(i)"
+            >
+              {{ t('remove') }}
+            </button>
+          </div>
+          <div class="row g-2">
+            @for (
+              field of ['name', 'url', 'image', 'imageMobile', 'countries'];
+              track field
+            ) {
+              <label class="col-12 col-md-6"
+                >{{ t(field) }}
+                <input
+                  class="form-control"
+                  [formControlName]="field"
+                  [class.is-invalid]="
+                    row.get(field)?.invalid && row.get(field)?.touched
+                  "
+                />
+                @if (field === 'countries') {
+                  <small class="form-text">{{ t('countries_hint') }}</small>
+                }
+                <span class="invalid-feedback">{{
+                  t('invalid_' + field)
+                }}</span>
+              </label>
+            }
+          </div>
+          <label class="mt-2"
+            ><input
+              type="checkbox"
+              class="form-check-input me-1"
+              formControlName="active"
+            />
+            {{ t('active') }}</label
+          >
+        </fieldset>
+      }
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" type="button" (click)="add()">
+          {{ t('add') }}
+        </button>
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="banners.invalid || banners.pristine"
+          (click)="save()"
+        >
+          {{ t('save') }}
+        </button>
+      </div>
+    </fieldset>
+    @if (saveError()) {
+      <p class="text-danger mt-2" role="alert">{{ t('save_error') }}</p>
+    }
+  }
+</section>

@@ -35,6 +35,16 @@
         <i class="bi bi-toggles me-1"></i>{{ t('feature_flags_title') }}
       </button>
     </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="activeSection() === 'home-banners'"
+        (click)="selectSection('home-banners')"
+      >
+        <i class="bi bi-image me-1"></i>{{ t('banners.title') }}
+      </button>
+    </li>
   </ul>
 
   @switch (activeSection()) {
@@ -113,6 +123,9 @@
           }
         </div>
       </div>
+    }
+    @case ('home-banners') {
+      <app-home-banners />
     }
     @case ('feature-flags') {
       <app-feature-flags />

@@ -77,7 +77,7 @@ State domains: `auth`, `crypt`, `library`, `deck`, `deck-builder`, `deck-view`, 
 
 ### Advertising
 
-The home sponsor slot resolves feature flags from one snapshot and waits for country lookup completion when targeting requires it before rendering custom advertising or its AdSense fallback. Pending decisions render no ad. Country readiness is session-only. This selection is local to the main home slot; the shared AdSense script loading and initialization remain independent of it.
+The home sponsor slot renders the ordered list from GET /home/banners. The backend selects active banners by request country and priority from home_banner, currently returning at most one. Admins edit the ordered list through /admin/home/banners. Legacy home_ad flags serve older clients only. Supporters skip the request. Pending requests render nothing and empty or failed responses use the slot's AdSense fallback.
 
 ### Push Notifications
 

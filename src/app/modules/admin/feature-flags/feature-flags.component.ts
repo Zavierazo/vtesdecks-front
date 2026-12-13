@@ -11,7 +11,7 @@ import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy'
 import { ToastService } from '@services'
 import { FeatureFlagQuery } from '@state/feature-flag/feature-flag.query'
 import { FeatureFlagService } from '@state/feature-flag/feature-flag.service'
-import { Observable } from 'rxjs'
+import { map, Observable } from 'rxjs'
 
 @UntilDestroy()
 @Component({
@@ -33,7 +33,17 @@ export class FeatureFlagsComponent implements OnInit {
   private readonly listDrafts = new Map<string, string[]>()
 
   ngOnInit(): void {
-    this.flags$ = this.featureFlagQuery.selectAll()
+    // Older clients still read these values. The banner editor owns new changes.
+    this.flags$ = this.featureFlagQuery
+      .selectAll()
+      .pipe(
+        map((flags) =>
+          flags.filter(
+            (flag) =>
+              flag.key !== 'home_ad' && !flag.key.startsWith('home_ad_'),
+          ),
+        ),
+      )
     this.featureFlagService.load()
   }
 

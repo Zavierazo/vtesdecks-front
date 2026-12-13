@@ -1,22 +1,13 @@
 import { TestBed } from '@angular/core/testing'
 import { TranslocoTestingModule } from '@jsverse/transloco'
-import { ApiFeatureFlag } from '@models'
+import { ApiHomeBanner } from '@models'
+import { ApiDataService } from '@services'
 import { AuthQuery } from '@state/auth/auth.query'
-import { FeatureFlagStore } from '@state/feature-flag/feature-flag.store'
 import { GoogleAnalyticsService } from 'ngx-google-analytics'
-import { BehaviorSubject } from 'rxjs'
+import { BehaviorSubject, Subject } from 'rxjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdSenseDirective } from '../../../shared/directives/ad-sense.directive'
 import { HomeCustomAdComponent } from './home-custom-ad.component'
-
-function flags(countries: string[] = []): ApiFeatureFlag[] {
-  return [
-    { key: 'home_ad', type: 'BOOLEAN', value: true },
-    { key: 'home_ad_url', type: 'STRING', value: 'https://example.com' },
-    { key: 'home_ad_image', type: 'STRING', value: '/sponsor.png' },
-    { key: 'home_ad_countries', type: 'LIST', value: countries },
-  ]
-}
 
 describe('Home custom ad selection', () => {
   afterEach(() => {
@@ -24,10 +15,10 @@ describe('Home custom ad selection', () => {
     vi.restoreAllMocks()
   })
 
-  async function setup() {
-    const supporter = new BehaviorSubject(false)
-    const country = new BehaviorSubject<string | undefined>(undefined)
-    const countryLoaded = new BehaviorSubject(false)
+  async function setup(isSupporter = false) {
+    const supporter = new BehaviorSubject(isSupporter)
+    const result = new Subject<ApiHomeBanner[]>()
+    const getHomeBanners = vi.fn(() => result.asObservable())
     const initialize = vi
       .spyOn(AdSenseDirective.prototype, 'ngAfterViewInit')
       .mockImplementation(() => undefined)
@@ -44,113 +35,73 @@ describe('Home custom ad selection', () => {
           provide: AuthQuery,
           useValue: {
             selectSupporter: () => supporter,
-            selectCountryCode: () => country,
-            selectCountryLoaded: () => countryLoaded,
             isSupporter: () => supporter.value,
           },
         },
+        { provide: ApiDataService, useValue: { getHomeBanners } },
         { provide: GoogleAnalyticsService, useValue: { event: vi.fn() } },
       ],
     })
     const fixture = TestBed.createComponent(HomeCustomAdComponent)
     fixture.componentRef.setInput('adSlot', 'main')
     await fixture.whenStable()
-    const store = TestBed.inject(FeatureFlagStore)
     const slot = () => fixture.nativeElement.querySelector('ins.adsbygoogle')
     const custom = () =>
       fixture.nativeElement.querySelector('[data-cy="home-custom-ad"]')
     return {
       fixture,
-      store,
+      result,
+      getHomeBanners,
       supporter,
-      country,
-      countryLoaded,
       initialize,
       slot,
       custom,
     }
   }
 
-  it('never creates or initializes the fallback while flags load before an eligible custom ad', async () => {
-    const { fixture, store, initialize, slot, custom } = await setup()
+  it('waits for the backend and renders every selected banner in order', async () => {
+    const { fixture, result, slot, initialize } = await setup()
     expect(slot()).toBeNull()
-    expect(initialize).not.toHaveBeenCalled()
-    store.setFlags(flags())
+    result.next([
+      { url: '/one', image: '/one.png' },
+      { url: '/two', image: '/two.png', imageMobile: '/mobile.png' },
+    ])
     await fixture.whenStable()
-    expect(custom()).not.toBeNull()
-    expect(slot()).toBeNull()
-    expect(initialize).not.toHaveBeenCalled()
-  })
-
-  it('waits for country completion and keeps the replaced slot uninitialized', async () => {
-    const { fixture, store, country, countryLoaded, initialize, slot, custom } =
-      await setup()
-    store.setFlags(flags(['ES']))
-    await fixture.whenStable()
-    expect(slot()).toBeNull()
-    country.next('ES')
-    await fixture.whenStable()
-    expect(slot()).toBeNull()
-    countryLoaded.next(true)
-    await fixture.whenStable()
-    expect(custom()).not.toBeNull()
+    const dom: HTMLElement = fixture.nativeElement
+    expect(
+      Array.from(dom.querySelectorAll('a'), (el) => el.getAttribute('href')),
+    ).toEqual(['/one', '/two'])
+    expect(
+      Array.from(dom.querySelectorAll('source'), (el) =>
+        el.getAttribute('srcset'),
+      ),
+    ).toEqual(['/one.png', '/mobile.png'])
     expect(initialize).not.toHaveBeenCalled()
   })
 
-  it.each(['US', undefined])(
-    'initializes the fallback once for a completed country lookup: %s',
-    async (value) => {
-      const { fixture, store, country, countryLoaded, initialize, slot } =
-        await setup()
-      store.setFlags(flags(['ES']))
-      country.next(value)
-      countryLoaded.next(true)
-      await fixture.whenStable()
-      expect(slot()).not.toBeNull()
-      expect(initialize).toHaveBeenCalledTimes(1)
-      store.setFlags(flags(['ES']))
-      country.next(value)
-      await fixture.whenStable()
-      expect(initialize).toHaveBeenCalledTimes(1)
-    },
-  )
-
-  it.each(['disabled', 'incomplete', 'failed'])(
-    'uses the fallback without waiting for country when flags are %s',
+  it.each(['empty', 'failure'])(
+    'initializes AdSense once for %s',
     async (mode) => {
-      const { fixture, store, initialize, slot } = await setup()
-      const data = mode === 'failed' ? [] : flags(['ES'])
-      if (mode === 'disabled') {
-        data[0].value = false
-      }
-      if (mode === 'incomplete') {
-        data.splice(2, 1)
-      }
-      store.setFlags(data)
+      const { fixture, result, initialize, slot } = await setup()
+      if (mode === 'empty') result.next([])
+      else result.error(new Error('Unavailable'))
       await fixture.whenStable()
       expect(slot()).not.toBeNull()
       expect(initialize).toHaveBeenCalledTimes(1)
     },
   )
 
-  it('hides both ad types for supporters and reacts to later changes', async () => {
-    const { fixture, store, supporter, initialize, custom, slot } =
-      await setup()
-    supporter.next(true)
-    store.setFlags(flags())
-    await fixture.whenStable()
-    expect(slot()).toBeNull()
-    expect(custom()).toBeNull()
-    expect(initialize).not.toHaveBeenCalled()
+  it('skips requests for supporters and cancels an outstanding decision on upgrade', async () => {
+    const { fixture, result, supporter, getHomeBanners, slot, custom } =
+      await setup(true)
+    expect(getHomeBanners).not.toHaveBeenCalled()
     supporter.next(false)
-    await fixture.whenStable()
-    expect(custom()).not.toBeNull()
-    store.setFlag({ key: 'home_ad', type: 'BOOLEAN', value: false })
-    await fixture.whenStable()
-    expect(slot()).not.toBeNull()
-    expect(initialize).toHaveBeenCalledTimes(1)
+    expect(getHomeBanners).toHaveBeenCalledOnce()
     supporter.next(true)
+    expect(result.observed).toBe(false)
+    result.next([{ url: '/one', image: '/one.png' }])
     await fixture.whenStable()
+    expect(custom()).toBeNull()
     expect(slot()).toBeNull()
   })
 })

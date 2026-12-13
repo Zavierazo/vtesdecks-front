@@ -14,8 +14,9 @@ import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confir
 import { filter, switchMap } from 'rxjs'
 import { AdminUserSettingsComponent } from '../user/admin-user-settings/admin-user-settings.component'
 import { FeatureFlagsComponent } from './feature-flags/feature-flags.component'
+import { HomeBannersComponent } from './home-banners/home-banners.component'
 
-type AdminSection = 'users' | 'schedulers' | 'feature-flags'
+type AdminSection = 'users' | 'schedulers' | 'feature-flags' | 'home-banners'
 
 @UntilDestroy()
 @Component({
@@ -23,7 +24,7 @@ type AdminSection = 'users' | 'schedulers' | 'feature-flags'
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, FeatureFlagsComponent],
+  imports: [TranslocoDirective, FeatureFlagsComponent, HomeBannersComponent],
 })
 export class AdminComponent implements OnInit {
   private readonly apiDataService = inject(ApiDataService)

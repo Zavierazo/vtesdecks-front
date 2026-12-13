@@ -1,25 +1,16 @@
-/**
- * Home custom ad driven by feature flags.
- * The feature-flag endpoint is stubbed so the suite stays independent of the
- * flag values currently stored in the backend.
- */
 const AD_URL = 'https://www.youtube.com/@VTES_ES'
 const AD_IMAGE = 'https://cdn.vtesdecks.com/img/sponsors/conclave/main.png'
 const AD_IMAGE_MOBILE =
   'https://cdn.vtesdecks.com/img/sponsors/conclave/mobile.png'
 
-function stubFlags(enabled: boolean, countries: string[] = [], delay = 0) {
-  cy.intercept('GET', '**/feature-flag**', {
+function stubBanners(selected: boolean, delay = 0) {
+  cy.intercept('GET', '**/home/banners*', {
     statusCode: 200,
     delay,
-    body: [
-      { key: 'home_ad', type: 'BOOLEAN', value: enabled },
-      { key: 'home_ad_url', type: 'STRING', value: AD_URL },
-      { key: 'home_ad_image', type: 'STRING', value: AD_IMAGE },
-      { key: 'home_ad_image_mobile', type: 'STRING', value: AD_IMAGE_MOBILE },
-      { key: 'home_ad_countries', type: 'LIST', value: countries },
-    ],
-  }).as('featureFlags')
+    body: selected
+      ? [{ url: AD_URL, image: AD_IMAGE, imageMobile: AD_IMAGE_MOBILE }]
+      : [],
+  }).as('homeBanners')
 }
 
 // Record slot IDs at initialization time, not just the final rendered DOM.
@@ -63,28 +54,18 @@ describe('Home custom ad', () => {
     }).as('adScript')
   })
 
-  it('never initializes the replaced main slot while flags and country are delayed', () => {
-    stubFlags(true, ['ES'], 700)
-    cy.intercept('GET', '**/auth/country**', {
-      statusCode: 200,
-      delay: 1400,
-      body: { countryCode: 'ES' },
-    }).as('country')
+  it('never initializes the replaced main slot while banner selection is pending', () => {
+    stubBanners(true, 700)
     cy.visitApp('/')
-    cy.wait(['@adScript', '@featureFlags', '@country'])
+    cy.wait(['@adScript', '@homeBanners'])
     cy.get('[data-cy="home-custom-ad"]').should('be.visible')
     expectMainInitializations(0)
   })
 
-  it('initializes the fallback once after a country mismatch', () => {
-    stubFlags(true, ['ES'], 500)
-    cy.intercept('GET', '**/auth/country**', {
-      statusCode: 200,
-      delay: 1000,
-      body: { countryCode: 'US' },
-    }).as('country')
+  it('initializes the fallback once when the backend returns no banners', () => {
+    stubBanners(false, 500)
     cy.visitApp('/')
-    cy.wait(['@adScript', '@featureFlags', '@country'])
+    cy.wait(['@adScript', '@homeBanners'])
     cy.get('app-home-custom-ad ins').should(
       'have.attr',
       'data-adsbygoogle-status',
@@ -94,7 +75,7 @@ describe('Home custom ad', () => {
   })
 
   it('initializes both home slots when the original AdSense script loads late', () => {
-    stubFlags(false, [], 500)
+    stubBanners(false, 500)
     cy.intercept('GET', '**/pagead/js/adsbygoogle.js*', {
       statusCode: 200,
       delay: 2000,
@@ -102,14 +83,14 @@ describe('Home custom ad', () => {
       body: AD_STUB,
     }).as('lateAdScript')
     cy.visitApp('/')
-    cy.wait(['@featureFlags', '@lateAdScript'])
+    cy.wait(['@homeBanners', '@lateAdScript'])
     expectMainInitializations(1)
   })
 
   it('shows the custom ad instead of AdSense when enabled for everyone', () => {
-    stubFlags(true)
+    stubBanners(true)
     cy.visitApp('/')
-    cy.wait('@featureFlags')
+    cy.wait('@homeBanners')
     cy.get('[data-cy="home-custom-ad"]').should('be.visible')
     cy.get('[data-cy="home-custom-ad"] a')
       .should('have.attr', 'href', AD_URL)
@@ -123,36 +104,5 @@ describe('Home custom ad', () => {
       .should('be.visible')
       .and('not.be.empty')
     cy.get('app-home-custom-ad app-ad-sense').should('not.exist')
-  })
-
-  it('falls back to AdSense when the flag is disabled', () => {
-    stubFlags(false)
-    cy.visitApp('/')
-    cy.wait('@featureFlags')
-    cy.get('[data-cy="home-custom-ad"]').should('not.exist')
-    cy.get('app-home-custom-ad app-ad-sense').should('exist')
-  })
-
-  it('shows the ad when the user country is in the allowed list', () => {
-    stubFlags(true, ['ES', 'PT'])
-    cy.intercept('GET', '**/auth/country**', {
-      statusCode: 200,
-      body: { countryCode: 'es' },
-    }).as('country')
-    cy.visitApp('/')
-    cy.wait('@featureFlags')
-    cy.get('[data-cy="home-custom-ad"]').should('be.visible')
-  })
-
-  it('hides the ad when the user country is not in the allowed list', () => {
-    stubFlags(true, ['ES', 'PT'])
-    cy.intercept('GET', '**/auth/country**', {
-      statusCode: 200,
-      body: { countryCode: 'US' },
-    }).as('country')
-    cy.visitApp('/')
-    cy.wait('@featureFlags')
-    cy.get('[data-cy="home-custom-ad"]').should('not.exist')
-    cy.get('app-home-custom-ad app-ad-sense').should('exist')
   })
 })
