@@ -402,17 +402,17 @@ export class ApiDataService {
     )
   }
 
-  getAllCrypt(): Observable<ApiCrypt[]> {
+  getAllCrypt(background: boolean): Observable<ApiCrypt[]> {
     return this.httpClient.get<ApiCrypt[]>(
       `${environment.api.baseUrl}${this.cardCryptPath}`,
-      { context: new HttpContext().set(BACKGROUND_REFRESH, true) },
+      { context: new HttpContext().set(BACKGROUND_REFRESH, background) },
     )
   }
 
-  getCryptLastUpdate(): Observable<ApiCrypt> {
+  getCryptLastUpdate(background: boolean): Observable<ApiCrypt> {
     return this.httpClient.get<ApiCrypt>(
       `${environment.api.baseUrl}${this.cardCryptLastUpdatePath}`,
-      { context: new HttpContext().set(BACKGROUND_REFRESH, true) },
+      { context: new HttpContext().set(BACKGROUND_REFRESH, background) },
     )
   }
 
@@ -422,17 +422,17 @@ export class ApiDataService {
     )
   }
 
-  getAllLibrary(): Observable<ApiLibrary[]> {
+  getAllLibrary(background: boolean): Observable<ApiLibrary[]> {
     return this.httpClient.get<ApiLibrary[]>(
       `${environment.api.baseUrl}${this.cardLibraryPath}`,
-      { context: new HttpContext().set(BACKGROUND_REFRESH, true) },
+      { context: new HttpContext().set(BACKGROUND_REFRESH, background) },
     )
   }
 
-  getLibraryLastUpdate(): Observable<ApiLibrary> {
+  getLibraryLastUpdate(background: boolean): Observable<ApiLibrary> {
     return this.httpClient.get<ApiLibrary>(
       `${environment.api.baseUrl}${this.cardLibraryLastUpdatePath}`,
-      { context: new HttpContext().set(BACKGROUND_REFRESH, true) },
+      { context: new HttpContext().set(BACKGROUND_REFRESH, background) },
     )
   }
 

@@ -2,6 +2,18 @@
   max-height: 350px;
 }
 
+@media (max-width: 767.98px) {
+  .grid-card {
+    width: 100%;
+    max-width: 250px;
+  }
+
+  .grid-img {
+    width: 100%;
+    object-fit: contain;
+  }
+}
+
 .spoiler-grid-badge {
   position: absolute;
   top: 50%;

@@ -9,7 +9,7 @@ describe('ShareDeckComponent', () => {
     vi.unstubAllGlobals()
     TestBed.resetTestingModule()
   })
-  it('prepares the latest snapshot even when sharing a saved deck is disabled', async () => {
+  it('shares the latest deck with considering cards omitted', () => {
     const share = vi.fn()
     TestBed.configureTestingModule({
       providers: [{ provide: DeckShareService, useValue: { share } }],
@@ -34,15 +34,14 @@ describe('ShareDeckComponent', () => {
       ],
     }
     expect(component.url()).not.toBe('')
-    const decoded = await decodeSnapshot(component.url())
+    const url = new URL(component.url())
+    expect(url.searchParams.get('cards')).toBe('200001=4')
+    const decoded = decodeSnapshot(url.href)
     expect(decoded).toEqual({
       name: 'Unsaved',
       author: 'Author',
       description: 'Latest',
-      cards: [
-        [200001, 4],
-        [100001, 0],
-      ],
+      cards: [[200001, 4]],
     })
     component.shareSnapshot()
     expect(share).toHaveBeenCalledWith(component.url())

@@ -11,7 +11,6 @@ describe('snapshot cards and statistics', () => {
     cards: [
       [200001, 3],
       [200002, 2],
-      [200003, 0],
       [100001, 4],
     ],
   }
@@ -27,7 +26,6 @@ describe('snapshot cards and statistics', () => {
       disciplines: ['Presence', 'Auspex'],
     },
     { id: 200002, name: 'Second', capacity: 9, clan: 'Toreador', group: 6 },
-    { id: 200003, name: 'Unused', capacity: 11, clan: 'Toreador', group: 6 },
   ] as ApiCrypt[]
   const library = [
     {
@@ -39,7 +37,7 @@ describe('snapshot cards and statistics', () => {
     },
   ] as ApiLibrary[]
 
-  it('weights capacities by copies and excludes zero copies from statistics', () => {
+  it('weights capacities by copies', () => {
     const view = snapshotView(snapshot, crypt, library)
     expect(view).toMatchObject({
       cryptSize: 5,
@@ -50,7 +48,6 @@ describe('snapshot cards and statistics', () => {
       poolCost: 0,
       bloodCost: 8,
     })
-    expect(view.crypt[2].number).toBe(0)
   })
 
   it('preserves unknown IDs and quantities', () => {

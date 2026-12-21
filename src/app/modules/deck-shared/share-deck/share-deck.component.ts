@@ -37,7 +37,8 @@ export class ShareDeckComponent {
     this.url.set('')
     this.failed.set(false)
     try {
-      this.url.set(new URL(encodeSnapshot(value), window.location.origin).href)
+      const { origin } = window.location
+      this.url.set(new URL(encodeSnapshot(value, origin), origin).href)
     } catch {
       this.failed.set(true)
     }

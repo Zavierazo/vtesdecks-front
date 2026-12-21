@@ -78,14 +78,12 @@ export class DeckSnapshotService {
                 poolCost: view.poolCost,
                 bloodCost: view.bloodCost,
                 cryptDisciplines: this.cryptQuery.getDisciplines(
-                  view.knownCrypt.filter((card) => card.number > 0),
+                  view.knownCrypt,
                 ),
                 libraryDisciplines: this.libraryQuery.getDisciplines(
-                  view.knownLibrary.filter((card) => card.number > 0),
+                  view.knownLibrary,
                 ),
-                libraryClans: this.libraryQuery.getClans(
-                  view.knownLibrary.filter((card) => card.number > 0),
-                ),
+                libraryClans: this.libraryQuery.getClans(view.knownLibrary),
                 event: countType('Event'),
                 master: countType('Master'),
                 action: countType('Action'),

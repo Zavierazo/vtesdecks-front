@@ -59,6 +59,10 @@ describe('Catalog refresh for deck initialization', () => {
         ]),
       ).then(initialized)
       await vi.waitFor(() => expect(api.getAllLibrary).toHaveBeenCalledOnce())
+      expect(api.getCryptLastUpdate).toHaveBeenCalledWith(cached)
+      expect(api.getLibraryLastUpdate).toHaveBeenCalledWith(cached)
+      expect(api.getAllCrypt).toHaveBeenCalledWith(cached)
+      expect(api.getAllLibrary).toHaveBeenCalledWith(cached)
       expect(initialized).not.toHaveBeenCalled()
       cryptResponse.next([crypt])
       await vi.waitFor(() =>

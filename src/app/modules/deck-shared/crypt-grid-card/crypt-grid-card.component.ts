@@ -30,7 +30,7 @@ import { RecommendedBadgeComponent } from '../recommended-badge/recommended-badg
 @Component({
   selector: 'app-crypt-grid-card',
   templateUrl: './crypt-grid-card.component.html',
-  styleUrls: ['./crypt-grid-card.component.scss'],
+  styleUrls: ['../grid-card.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardQuantityComponent,

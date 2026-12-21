@@ -27,6 +27,7 @@ import { DeckComponent } from './deck.component'
 import { DeckShareService } from '../../services/deck-share.service'
 import { decodeSnapshot } from '../../utils/deck-snapshot'
 import { DeckSnapshotService } from '../../services/deck-snapshot.service'
+import { ConnectivityService } from '../../services/connectivity.service'
 
 describe('DeckComponent view tracking', () => {
   afterEach(() => {
@@ -52,6 +53,7 @@ describe('DeckComponent view tracking', () => {
     const addVisitedDeck = vi.fn()
     const seoUpdate = vi.fn()
     const events = new Subject<NavigationEnd>()
+    const resumed = new Subject<void>()
     const router = {
       events,
       url: '/deck/snapshot?name=first#200001=3',
@@ -98,6 +100,7 @@ describe('DeckComponent view tracking', () => {
         },
         { provide: SeoService, useValue: { update: seoUpdate } },
         { provide: DeckSnapshotService, useValue: { load: loadSnapshot } },
+        { provide: ConnectivityService, useValue: { resumed } },
         { provide: DeckQuery, useValue: { getDeck: () => deck } },
         { provide: DeckService, useValue: {} },
         { provide: DecksService, useValue: { markVisited } },
@@ -155,6 +158,7 @@ describe('DeckComponent view tracking', () => {
       navigate,
       share,
       loadSnapshot,
+      resumed,
       seoUpdate,
       addVisitedDeck,
     }
@@ -319,22 +323,66 @@ describe('DeckComponent view tracking', () => {
       name: 'Edited',
       author: 'A',
       description: 'Text\nLine',
-      cards: [
-        [200001, 3],
-        [299999, 0],
-      ],
+      cards: [[200001, 3]],
     })
     component.onShare()
     expect(decodeSnapshot(share.mock.calls[0][0])).toEqual(component.snapshot)
+    expect(new URL(share.mock.calls[0][0]).hash).toBe('')
     navigate('/deck/snapshot?name=Metadata#200001=3;299999=0')
     expect(component.snapshot.name).toBe('Metadata')
-    navigate('/deck/snapshot?name=Metadata#200001=4')
+    navigate('/deck/snapshot?name=Metadata&cards=200001%3D4')
     expect(component.snapshot.cards).toEqual([[200001, 4]])
     const calls = loadSnapshot.mock.calls.length
     component.retrySnapshot()
     expect(loadSnapshot).toHaveBeenCalledTimes(calls + 1)
     navigate('/deck/snapshot?name=first#200001=3')
     expect(component.snapshot.name).toBe('first')
+    subscription.unsubscribe()
+  })
+
+  it('reloads a snapshot on reconnect after its initial catalog request fails', () => {
+    const { component, loadSnapshot, resumed } = setup(
+      { id: 'original' } as ApiDeck,
+      of(true),
+      true,
+    )
+    loadSnapshot.mockReturnValueOnce(
+      throwError(() => new Error('catalog_error')),
+    )
+    component.ngOnInit()
+    const render = vi.fn()
+    const subscription = component.deck$.subscribe(render)
+    expect(component.snapshotError()).toBe('catalog_error')
+    resumed.next()
+    expect(component.snapshotError()).toBeUndefined()
+    expect(render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'first' }),
+    )
+    resumed.next()
+    expect(loadSnapshot).toHaveBeenCalledTimes(2)
+    subscription.unsubscribe()
+  })
+
+  it('keeps an existing snapshot open when its metadata is too long to share again', () => {
+    const { component, navigate, share } = setup(
+      { id: 'original' } as ApiDeck,
+      of(true),
+      true,
+    )
+    const translate = vi.mocked(TestBed.inject(TranslocoService).translate)
+    component.ngOnInit()
+    const render = vi.fn()
+    const subscription = component.deck$.subscribe(render)
+    navigate(
+      `/deck/snapshot?name=Birds&description=${'x'.repeat(17000)}#200001=3`,
+    )
+    expect(render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Birds' }),
+    )
+    expect(component.snapshotError()).toBeUndefined()
+    component.onShare()
+    expect(translate).toHaveBeenCalledWith('snapshot.encode_error')
+    expect(share).not.toHaveBeenCalled()
     subscription.unsubscribe()
   })
 

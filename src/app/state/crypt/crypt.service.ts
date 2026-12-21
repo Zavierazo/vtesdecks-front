@@ -51,15 +51,18 @@ export class CryptService {
       }
     }
     const locale = this.language.getActiveLang()
+    const background = this.store.getEntities().length > 0
     this.refresh = (async () => {
-      const metadata = await firstValueFrom(this.api.getCryptLastUpdate())
+      const metadata = await firstValueFrom(
+        this.api.getCryptLastUpdate(background),
+      )
       if (
         this.store.storageError() ||
         !this.store.getEntities().length ||
         this.store.getValue().locale !== locale ||
         String(metadata.lastUpdate) !== String(this.store.getLastUpdate())
       ) {
-        const cards = await firstValueFrom(this.api.getAllCrypt())
+        const cards = await firstValueFrom(this.api.getAllCrypt(background))
         if (
           !Array.isArray(cards) ||
           !cards.length ||

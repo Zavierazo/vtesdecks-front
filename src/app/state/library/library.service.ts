@@ -51,15 +51,18 @@ export class LibraryService {
       }
     }
     const locale = this.language.getActiveLang()
+    const background = this.store.getEntities().length > 0
     this.refresh = (async () => {
-      const metadata = await firstValueFrom(this.api.getLibraryLastUpdate())
+      const metadata = await firstValueFrom(
+        this.api.getLibraryLastUpdate(background),
+      )
       if (
         this.store.storageError() ||
         !this.store.getEntities().length ||
         this.store.getValue().locale !== locale ||
         String(metadata.lastUpdate) !== String(this.store.getLastUpdate())
       ) {
-        const cards = await firstValueFrom(this.api.getAllLibrary())
+        const cards = await firstValueFrom(this.api.getAllLibrary(background))
         if (
           !Array.isArray(cards) ||
           !cards.length ||

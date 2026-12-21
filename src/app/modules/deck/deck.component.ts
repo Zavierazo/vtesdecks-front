@@ -5,6 +5,7 @@ import { DeckSnapshot } from '../../models/deck-snapshot'
 import { ShareDeckComponent } from '../deck-shared/share-deck/share-deck.component'
 import { DeckShareService } from '../../services/deck-share.service'
 import { DeckSnapshotService } from '../../services/deck-snapshot.service'
+import { ConnectivityService } from '../../services/connectivity.service'
 import { Clipboard } from '@angular/cdk/clipboard'
 import {
   AsyncPipe,
@@ -103,6 +104,7 @@ import {
   filter,
   finalize,
   map,
+  merge,
   Observable,
   of,
   shareReplay,
@@ -225,7 +227,6 @@ export class DeckComponent implements OnInit, AfterViewInit {
   private readonly snapshotLoading = new BehaviorSubject(true)
   private readonly snapshotRetry = new Subject<void>()
   private snapshotDeck?: ApiDeck
-  private snapshotUrl = ''
   private snapshotData?: DeckSnapshot
 
   private get currentDeck(): ApiDeck | undefined {
@@ -338,18 +339,21 @@ export class DeckComponent implements OnInit, AfterViewInit {
 
   private initSnapshot(): void {
     const service = this.injector.get(DeckSnapshotService)
+    const resumed = this.injector.get(ConnectivityService).resumed
     // Local state only: never replace the saved deck in DeckStore.
     this.deck$ = combineLatest([
       this.router.events.pipe(
         filter((event) => event instanceof NavigationEnd),
         startWith(null),
       ),
-      this.snapshotRetry.pipe(startWith(undefined)),
+      merge(
+        this.snapshotRetry,
+        resumed.pipe(filter(() => this.snapshotError() === 'catalog_error')),
+      ).pipe(startWith(undefined)),
     ]).pipe(
       switchMap(() => {
         this.snapshotDeck = undefined
         this.snapshotData = undefined
-        this.snapshotUrl = ''
         this.unknownSnapshotCards.set([])
         this.snapshotError.set(undefined)
         this.snapshotLoading.next(true)
@@ -358,10 +362,6 @@ export class DeckComponent implements OnInit, AfterViewInit {
             this.snapshotData = snapshot
             this.snapshotDeck = deck
             this.unknownSnapshotCards.set(unknown)
-            this.snapshotUrl = new URL(
-              encodeSnapshot(snapshot),
-              window.location.origin,
-            ).href
             return deck
           }),
           catchError((error: unknown) => {
@@ -552,10 +552,22 @@ export class DeckComponent implements OnInit, AfterViewInit {
   }
 
   onShare(): void {
-    const url = this.isSnapshot
-      ? this.snapshotUrl
-      : `https://${environment.domain}/deck/${this.id}`
-    void this.deckShare.share(url)
+    if (!this.isSnapshot) {
+      void this.deckShare.share(`https://${environment.domain}/deck/${this.id}`)
+      return
+    }
+    if (!this.snapshotData) return
+
+    try {
+      const { origin } = window.location
+      const url = new URL(encodeSnapshot(this.snapshotData, origin), origin)
+      void this.deckShare.share(url.href)
+    } catch {
+      this.toastService.show(
+        this.translocoService.translate('snapshot.encode_error'),
+        { classname: 'bg-danger text-light', delay: 5000 },
+      )
+    }
   }
 
   async onEmbed(): Promise<void> {

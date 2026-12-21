@@ -2,6 +2,9 @@ import { DeckSnapshot } from '../models/deck-snapshot'
 
 export const SNAPSHOT_MAX_URL = 128 * 1024
 export const SNAPSHOT_MAX_BYTES = 256 * 1024
+const CLOUDFLARE_MAX_URL = 16 * 1024
+const SNAPSHOT_PATH = '/deck/snapshot'
+const SNAPSHOT_URL_BASE = 'https://vtesdecks.com'
 
 export function validateSnapshot(value: unknown): DeckSnapshot {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -47,60 +50,76 @@ export function validateSnapshot(value: unknown): DeckSnapshot {
   }
 }
 
-function checkPayloadSize(snapshot: DeckSnapshot): DeckSnapshot {
+function prepareSnapshot(value: unknown): DeckSnapshot {
+  const snapshot = validateSnapshot(value)
   if (
     new TextEncoder().encode(JSON.stringify(snapshot)).length >
     SNAPSHOT_MAX_BYTES
   ) {
     throw new Error('Snapshot too large')
   }
-  return snapshot
+  return {
+    ...snapshot,
+    cards: snapshot.cards.filter(([, quantity]) => quantity > 0),
+  }
 }
 
-/** Returns a relative URL, including the metadata query and card fragment. */
-export function encodeSnapshot(snapshot: DeckSnapshot): string {
-  const data = checkPayloadSize(validateSnapshot(snapshot))
-  const query = ['name', 'author', 'description']
-    .map(
-      (key) =>
-        `${key}=${encodeURIComponent(data[key as 'name' | 'author' | 'description'])}`,
-    )
-    .join('&')
-  const fragment = data.cards
+/** Returns a relative snapshot URL that share previews can open. */
+export function encodeSnapshot(
+  snapshot: DeckSnapshot,
+  origin = SNAPSHOT_URL_BASE,
+): string {
+  const data = prepareSnapshot(snapshot)
+  const query = new URLSearchParams({
+    name: data.name,
+    author: data.author,
+    description: data.description,
+  })
+  const metadataSuffix = `?${query.toString().replace(/\+/g, '%20')}`
+  const metadataUrlLength = new URL(`${SNAPSHOT_PATH}${metadataSuffix}`, origin)
+    .href.length
+  if (metadataUrlLength > CLOUDFLARE_MAX_URL) {
+    throw new Error('Snapshot too large')
+  }
+  const cards = data.cards
     .map(([id, quantity]) => `${id}=${quantity}`)
     .join(';')
-  const suffix = `?${query}#${fragment}`
+  const cardsParam = `&cards=${cards}`
+  // Sharing clients can percent-encode the card separators when rebuilding the URL.
+  const encodedCardsParamLength = `&cards=${encodeURIComponent(cards)}`.length
+  const suffix =
+    metadataUrlLength + encodedCardsParamLength <= CLOUDFLARE_MAX_URL
+      ? `${metadataSuffix}${cardsParam}`
+      : `${metadataSuffix}#${cards}`
   if (suffix.length > SNAPSHOT_MAX_URL) {
     throw new Error('Snapshot too large')
   }
-  return `/deck/snapshot${suffix}`
+  return `${SNAPSHOT_PATH}${suffix}`
 }
 
 /** Reads an absolute or relative snapshot URL without fetching it. */
 export function decodeSnapshot(link: string): DeckSnapshot {
-  const url = new URL(link, 'https://snapshot.invalid')
+  const url = new URL(link, SNAPSHOT_URL_BASE)
   if (
-    url.pathname !== '/deck/snapshot' ||
+    url.pathname !== SNAPSHOT_PATH ||
     url.search.length + url.hash.length > SNAPSHOT_MAX_URL
   ) {
     throw new Error('Invalid snapshot link')
   }
-  const fragment = url.hash.slice(1)
+  const encodedCards = url.searchParams.get('cards') ?? url.hash.slice(1)
   const cards =
-    fragment === ''
+    encodedCards === ''
       ? []
-      : fragment.split(';').map((pair) => {
+      : encodedCards.split(';').map((pair) => {
           if (!/^[0-9]+=[0-9]+$/.test(pair)) {
             throw new Error('Invalid snapshot link')
           }
           return pair.split('=').map(Number)
         })
-  return checkPayloadSize(
-    validateSnapshot({
-      name: url.searchParams.get('name') ?? '',
-      author: url.searchParams.get('author') ?? '',
-      description: url.searchParams.get('description') ?? '',
-      cards,
-    }),
-  )
+  return prepareSnapshot({
+    name: url.searchParams.get('name') ?? '',
+    author: url.searchParams.get('author') ?? '',
+    description: url.searchParams.get('description') ?? '',
+    cards,
+  })
 }

@@ -30,7 +30,7 @@ import { RecommendedBadgeComponent } from '../recommended-badge/recommended-badg
 @Component({
   selector: 'app-library-grid-card',
   templateUrl: './library-grid-card.component.html',
-  styleUrls: ['./library-grid-card.component.scss'],
+  styleUrls: ['../grid-card.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardQuantityComponent,

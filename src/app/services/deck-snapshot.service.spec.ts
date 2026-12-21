@@ -57,27 +57,19 @@ describe('DeckSnapshotService', () => {
     return { service: TestBed.inject(DeckSnapshotService), ready, crypt }
   }
 
-  it('waits for catalogs and builds a read-only deck with unknown cards preserved separately', async () => {
+  it('waits for catalogs and omits zero quantities, including unknown cards', async () => {
     const { service, ready, crypt } = setup()
-    const fragment = await encodeSnapshot({
-      name: 'Frozen',
-      author: 'Author',
-      description: '',
-      cards: [
-        [200001, 3],
-        [100001, 0],
-        [299999, 2],
-      ],
-    })
+    const link =
+      '/deck/snapshot?name=Frozen#200001=3;100001=0;299999=2;299998=0'
     let completed = false
-    const result = firstValueFrom(service.load(fragment)).then((value) => {
+    const result = firstValueFrom(service.load(link)).then((value) => {
       completed = true
       return value
     })
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(completed).toBe(false)
     ready.next(crypt)
-    const { deck, unknown } = await result
+    const { deck, unknown, snapshot } = await result
     expect(deck).toMatchObject({
       id: '',
       owner: false,
@@ -85,8 +77,12 @@ describe('DeckSnapshotService', () => {
       name: 'Frozen',
       stats: { crypt: 5, library: 0, masterTrifle: 0 },
     })
-    expect(deck.library).toEqual([{ id: 100001, number: 0, type: 'Master' }])
+    expect(deck.library).toEqual([])
     expect(unknown).toEqual([{ id: 299999, number: 2, type: undefined }])
+    expect(snapshot.cards).toEqual([
+      [200001, 3],
+      [299999, 2],
+    ])
   })
 
   it('reports an unavailable catalog when offline services return an empty array', async () => {
