@@ -1,28 +1,19 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core'
-import { NavigationEnd, Router } from '@angular/router'
+import { Router } from '@angular/router'
 
 @Injectable({
   providedIn: 'root',
 })
 export class PreviousRouteService {
-  private router = inject(Router)
-  private _document = inject(DOCUMENT)
+  private readonly router = inject(Router)
+  private readonly document = inject(DOCUMENT)
 
-  private history: string[] = []
-
-  constructor() {
-    const router = this.router
-
-    router.events.subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        this.history = [...this.history, event.urlAfterRedirects]
-      }
-    })
-  }
-
-  public getPreviousUrl() {
-    return (
-      this._document.referrer || this.history[this.history.length - 2] || '/'
-    )
+  public getPreviousUrl(): string {
+    const navigation =
+      this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation()
+    const previousUrl = navigation?.previousNavigation?.finalUrl
+    return previousUrl
+      ? this.router.serializeUrl(previousUrl)
+      : this.document.referrer || '/'
   }
 }
