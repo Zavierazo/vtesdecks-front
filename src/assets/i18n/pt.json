@@ -384,6 +384,7 @@
     "deck_not_exists": "O baralho não existe. Tente novamente mais tarde.",
     "already_saved": "Baralho já salvo!",
     "name_required": "O nome do baralho é obrigatório",
+    "name_too_long": "O nome do baralho não pode exceder {{max}} caracteres.",
     "spoiler_warning": "Este baralho contém {{ count }} cópias de cartas de prévia e não é válido para torneios. Ainda assim, pode publicá-lo.",
     "invalid_public_deck": "Baralho não público, não é possível compartilhar baralhos com cartões privados",
     "deck_saved": "Baralho salvo com sucesso! Você pode agora compartilhar com seus amigos!",

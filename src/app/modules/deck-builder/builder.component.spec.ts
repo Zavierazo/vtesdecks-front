@@ -163,6 +163,48 @@ describe('Builder catalog initialization', () => {
 
 describe('Builder named saves', () => {
   it.each([
+    ['A'.repeat(250), true],
+    ['A'.repeat(251), false],
+    ['🦇'.repeat(250), true],
+    ['🦇'.repeat(251), false],
+  ] as const)('checks the name length before submitting: %s', (name, valid) => {
+    const saveDeck = vi.fn(() => throwError(() => new Error('test')))
+    const validateDeck = vi.fn()
+    const show = vi.fn()
+    const translate = vi.fn((key: string) => key)
+    const context = Object.assign(Object.create(BuilderComponent.prototype), {
+      form: { get: () => ({ value: name }) },
+      deckBuilderQuery: {
+        getSaved: () => false,
+        getName: () => name,
+        getValidation: () => undefined,
+        getPublished: () => false,
+      },
+      deckBuilderService: { validateDeck, saveDeck },
+      tagLabelControl: { value: '' },
+      toastService: { show },
+      translocoService: { translate },
+    }) as BuilderComponent
+
+    expect(context.nameLength).toBe(valid ? 250 : 251)
+    context.saveDeck()
+
+    if (valid) {
+      expect(saveDeck).toHaveBeenCalledOnce()
+    } else {
+      expect(validateDeck).not.toHaveBeenCalled()
+      expect(saveDeck).not.toHaveBeenCalled()
+      expect(translate).toHaveBeenCalledWith('deck_builder.name_too_long', {
+        max: 250,
+      })
+      expect(show).toHaveBeenCalledWith('deck_builder.name_too_long', {
+        classname: 'bg-danger text-light',
+        delay: 5000,
+      })
+    }
+  })
+
+  it.each([
     'Refresh your browser. If the problem persists, contact support.',
     {
       message:
