@@ -384,6 +384,7 @@
     "deck_not_exists": "Le deck n'existe pas. Veuillez réessayer plus tard.",
     "already_saved": "Deck déjà enregistré !",
     "name_required": "Le nom du deck est requis",
+    "name_too_long": "Le nom du deck ne peut pas dépasser {{max}} caractères.",
     "spoiler_warning": "Ce deck contient {{ count }} exemplaires de cartes d’avant-première et n’est pas légal en tournoi. Vous pouvez tout de même le publier.",
     "invalid_public_deck": "Deck invalide, les decks publics nécessitent une composition de deck valide",
     "deck_saved": "Deck enregistré avec succès ! Vous pouvez maintenant le partager avec vos amis !!",

@@ -19,10 +19,23 @@
               type="text"
               class="form-control rounded-3"
               id="name"
+              [class.is-invalid]="nameLength > maxDeckNameLength"
+              [attr.aria-invalid]="nameLength > maxDeckNameLength"
+              aria-describedby="builder-name-limit"
               [placeholder]="t('name')"
               formControlName="name"
             />
             <label for="name">{{ t('name') }}</label>
+          </div>
+          <div
+            id="builder-name-limit"
+            class="form-text text-end"
+            [class.text-danger]="nameLength > maxDeckNameLength"
+          >
+            @if (nameLength > maxDeckNameLength) {
+              {{ t('name_too_long', { max: maxDeckNameLength }) }} ·
+            }
+            {{ nameLength }} / {{ maxDeckNameLength }}
           </div>
         </div>
         <div class="builder-header__commit">

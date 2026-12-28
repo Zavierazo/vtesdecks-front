@@ -384,6 +384,7 @@
     "deck_not_exists": "El mazo no existe. Inténtalo de nuevo más tarde.",
     "already_saved": "¡Mazo ya guardado!",
     "name_required": "El nombre del mazo es obligatorio",
+    "name_too_long": "El nombre del mazo no puede superar los {{max}} caracteres.",
     "spoiler_warning": "Este mazo contiene {{ count }} copias de cartas spoiler y no es legal para torneos. Aun así puedes publicarlo.",
     "invalid_public_deck": "Mazo no válido, los mazos públicos requieren una composición de mazo válida",
     "deck_saved": "¡Mazo guardado exitosamente! Ahora puedes compartirlo con tus amigos!",

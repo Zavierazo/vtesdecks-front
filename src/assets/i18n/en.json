@@ -384,6 +384,7 @@
     "deck_not_exists": "Deck doesn't exists. Please try again later.",
     "already_saved": "Deck already saved!",
     "name_required": "Deck name is required",
+    "name_too_long": "Deck name must be at most {{max}} characters.",
     "spoiler_warning": "This deck contains {{ count }} unreleased card copies and is not tournament legal. You can still publish it.",
     "invalid_public_deck": "Invalid deck, public decks requires valid deck composition",
     "deck_saved": "Deck saved successfully! You can now share it with your friends!!",

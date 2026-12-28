@@ -96,6 +96,8 @@ import { LibraryBuilderComponent } from './library-builder/library-builder.compo
 import { LimitedFormatModalComponent } from './limited-format/limited-format-modal.component'
 import { fromUrl } from './limited-format/limited-format-utils'
 
+const MAX_DECK_NAME_LENGTH = 250
+
 @UntilDestroy()
 @Component({
   selector: 'app-builder',
@@ -166,6 +168,12 @@ export class BuilderComponent implements OnInit, ComponentCanDeactivate {
   private readonly deckExport = inject(DeckExportService)
 
   form!: FormGroup
+  readonly maxDeckNameLength = MAX_DECK_NAME_LENGTH
+
+  get nameLength(): number {
+    return Array.from(this.form?.get('name')?.value ?? '').length
+  }
+
   readonly initializing = signal(true)
   tagLabelControl = new FormControl<string>('')
   readonly customTags = toSignal(this.deckBuilderQuery.selectCustomTags(), {
@@ -372,13 +380,20 @@ export class BuilderComponent implements OnInit, ComponentCanDeactivate {
       )
       return
     }
-    if (
-      !this.deckBuilderQuery.getName() ||
-      this.deckBuilderQuery.getName() === ''
-    ) {
+    const name = this.deckBuilderQuery.getName()
+    if (!name) {
       this.toastService.show(
         this.translocoService.translate('deck_builder.name_required'),
         { classname: 'bg-danger text-light', delay: 3000 },
+      )
+      return
+    }
+    if (Array.from(name).length > MAX_DECK_NAME_LENGTH) {
+      this.toastService.show(
+        this.translocoService.translate('deck_builder.name_too_long', {
+          max: MAX_DECK_NAME_LENGTH,
+        }),
+        { classname: 'bg-danger text-light', delay: 5000 },
       )
       return
     }
